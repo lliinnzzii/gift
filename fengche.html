@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 微信里显示的标题 = 这里的 <title>，若改了 CONFIG.title 请同步改这里 -->
+<title>折一架小风车</title>
+<meta name="description" content="在手机上折一架会转的纸风车，送给重要的你">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#EAF6FF">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { -webkit-text-size-adjust:100%; }
+  html, body { height:100%; }
+  body {
+    position:fixed; left:0; right:0; top:0; bottom:0;
+    overflow:hidden;
+    background:linear-gradient(180deg, #E9F5FF 0%, #F2F9F1 55%, #FDF3E3 100%);
+    font-family:-apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    color:#5C665F;
+    user-select:none; -webkit-user-select:none;
+    -webkit-touch-callout:none;
+    touch-action:manipulation;
+    cursor:pointer;
+  }
+  /* ---- 背景云 ---- */
+  #clouds { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+  .cloud { position:absolute; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.95), rgba(255,255,255,0) 70%);
+    filter:blur(4px); }
+  .c1 { width:46vw; height:15vw; min-height:60px; top:11%; left:-8vw; animation:drift1 52s ease-in-out infinite alternate; }
+  .c2 { width:36vw; height:12vw; min-height:50px; top:27%; right:-9vw; animation:drift2 64s ease-in-out infinite alternate; }
+  @keyframes drift1 { to { transform:translateX(10vw); } }
+  @keyframes drift2 { to { transform:translateX(-9vw); } }
+  /* ---- 微风粒子画布（花瓣/亮点） ---- */
+  #wind { position:fixed; inset:0; z-index:1; pointer-events:none; }
+  /* ---- 舞台 ---- */
+  #stage { position:fixed; inset:0; z-index:2;
+    display:flex; flex-direction:column; align-items:center;
+    padding:calc(env(safe-area-inset-top, 0px) + 4.5vh) 20px calc(env(safe-area-inset-bottom, 0px) + 4vh);
+    animation:stageIn 1s ease both; }
+  @keyframes stageIn { from { opacity:0; } to { opacity:1; } }
+  header h1 {
+    font-size:16px; font-weight:600; letter-spacing:.4em; text-indent:.4em;
+    color:#5B6660; opacity:.9;
+    animation:fadeIn 1s .25s ease both; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-6px); } to { opacity:.9; transform:none; } }
+  #scene { flex:1; width:100%; display:flex; align-items:center; justify-content:center; min-height:0; }
+  #paper { display:block; width:min(78vw, 320px); height:auto; max-height:56vh; }
+  /* ---- 底部 UI ---- */
+  #ui { display:flex; flex-direction:column; align-items:center; gap:14px;
+    min-height:150px; width:100%; text-align:center;
+    animation:fadeIn2 1s .6s ease both; }
+  @keyframes fadeIn2 { from { opacity:0; } to { opacity:1; } }
+  #hint { font-size:15px; letter-spacing:.14em; color:#7C8680;
+    transition:opacity .5s ease, font-size .4s ease;
+    animation:breathe 2.6s ease-in-out infinite; }
+  #hint.small { font-size:12.5px; opacity:.8; }
+  @keyframes breathe { 0%,100% { opacity:.55; } 50% { opacity:.95; } }
+  #dots { display:flex; gap:11px; height:9px; }
+  #dots i { width:9px; height:9px; border-radius:50%; background:rgba(93,84,64,.14);
+    transition:background .35s ease, transform .35s ease; }
+  #dots i.on { transform:scale(1.3); }
+  #msg { opacity:0; transform:translateY(10px); transition:opacity .9s ease, transform .9s ease;
+    font-family:Georgia, "Times New Roman", "Songti SC", "STSong", "Noto Serif SC", serif; }
+  #msg.show { opacity:1; transform:none; }
+  #msg .l1 { font-size:21px; letter-spacing:.42em; text-indent:.42em; color:#4E5A54; }
+  #msg .l2 { font-size:13px; letter-spacing:.18em; margin-top:10px; color:#7C8680; }
+  #replay { margin-top:4px; padding:9px 26px; border-radius:999px;
+    border:1px solid rgba(93,84,64,.32); background:rgba(255,255,255,.6);
+    color:#5C665F; font-size:13px; letter-spacing:.25em; text-indent:.25em; font-family:inherit;
+    opacity:0; pointer-events:none; transform:translateY(6px); transition:.6s ease; }
+  #replay.show { opacity:.92; pointer-events:auto; transform:none; }
+  #replay:active { transform:scale(.96); }
+  /* ---- 静音按钮 ---- */
+  #mute { position:fixed; z-index:5;
+    top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px;
+    width:40px; height:40px; border-radius:50%; border:none;
+    background:rgba(255,255,255,.55); box-shadow:0 2px 10px rgba(90,70,40,.08);
+    font-size:16px; display:flex; align-items:center; justify-content:center; }
+</style>
+</head>
+<body>
+
+<!-- 微信链接卡片缩略图（仅供爬虫抓取，页面内不可见；无 JS-SDK 认证时卡片取图为尽力而为） -->
+<img src="share.png" alt="" style="position:absolute;left:-9999px;top:0;width:300px;height:300px">
+
+<div id="clouds">
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+</div>
+<canvas id="wind"></canvas>
+
+<div id="stage">
+  <header><h1 id="title">折一架小风车</h1></header>
+
+  <div id="scene">
+    <!--
+      纸风车几何（真实风车折法）：正方形边长 200，中心 (0,0)，四角 (±100,±100)。
+      每个角有一道剪口（角 → (±50,±50)），折痕 = 剪口端点 → 相邻边中点；
+      折好后四个角变成四片叶片，叶片之间露出背纸的缝隙，四个角位镂空。
+    -->
+    <svg id="paper" viewBox="-170 -140 340 450" aria-hidden="true">
+      <defs>
+        <!-- 四片风车叶的渐变（颜色由 JS 按 FLAPS 配置填入，改颜色只需改 JS） -->
+        <linearGradient id="b0" x1="0" y1="0" x2="0" y2="1"><stop class="lt" offset="0"/><stop class="dk" offset="1"/></linearGradient>
+        <linearGradient id="b1" x1="0" y1="0" x2="0" y2="1"><stop class="lt" offset="0"/><stop class="dk" offset="1"/></linearGradient>
+        <linearGradient id="b2" x1="0" y1="0" x2="0" y2="1"><stop class="lt" offset="0"/><stop class="dk" offset="1"/></linearGradient>
+        <linearGradient id="b3" x1="0" y1="0" x2="0" y2="1"><stop class="lt" offset="0"/><stop class="dk" offset="1"/></linearGradient>
+        <!-- 纸面高光 -->
+        <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FFFFFF" stop-opacity=".38"/>
+          <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+        </linearGradient>
+        <!-- 小棒 -->
+        <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#DCA96F"/>
+          <stop offset=".5" stop-color="#C2894F"/>
+          <stop offset="1" stop-color="#B37B44"/>
+        </linearGradient>
+        <!-- 图钉 -->
+        <radialGradient id="pinFace" cx=".35" cy=".3" r=".9">
+          <stop offset="0" stop-color="#FFEDB8"/>
+          <stop offset=".65" stop-color="#F3C75C"/>
+          <stop offset="1" stop-color="#DFA83E"/>
+        </radialGradient>
+        <!-- 整体软阴影 -->
+        <filter id="ds" x="-45%" y="-45%" width="190%" height="190%">
+          <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#8A6B45" flood-opacity="0.2"/>
+        </filter>
+      </defs>
+
+      <g id="paperG" filter="url(#ds)" style="opacity:0">
+        <!-- 小棒（完成后才出现，顶部一直伸到中心图钉背后，任何旋转角度都与风车相连） -->
+        <g id="stickG" transform="translate(0 -8) scale(1 0) translate(0 8)">
+          <rect x="-4" y="-8" width="8" height="264" rx="4" fill="url(#wood)"/>
+          <rect x="-1.6" y="-4" width="1.8" height="246" rx="0.9" fill="#FFFFFF" opacity=".28"/>
+        </g>
+
+        <!-- 会转的「风车头」 -->
+        <g id="head">
+          <!-- 底层：中心菱形（纸的中间部分）+ 虚线折痕引导 -->
+          <g id="baseG">
+            <!-- 背纸：中心小方 + 四条边留边区；四个角部三角形留作可折的「叶」，合起来初始仍是一张完整的方纸 -->
+            <path d="M -50 -50 L 50 -50 L 50 50 L -50 50 Z M 0 -100 L 100 -100 L 50 -50 L -50 -50 Z M 100 0 L 100 100 L 50 50 L 50 -50 Z M -100 100 L 0 100 L 50 50 L -50 50 Z M -100 -100 L -100 0 L -50 50 L -50 -50 Z" fill="#FFFDF8" stroke="rgba(124,98,64,.14)" stroke-width="1"/>
+            <!-- 四条折痕引导：剪口端点 → 边中点 -->
+            <path d="M -50 -50 L 0 -100 M 50 -50 L 100 0 M 50 50 L 0 100 M -50 50 L -100 0" fill="none" stroke="rgba(124,98,64,.22)" stroke-width="1.3" stroke-dasharray="5 6" stroke-linecap="round"/>
+          </g>
+          <!-- 四个角（初始与纸同色，折起后翻出彩色的一面） -->
+          <g id="flaps">
+            <g class="flap" id="f0">
+              <path class="face" d="M -100 -100 L -50 -50 L 0 -100 Z" fill="#FFFDF8" stroke="rgba(124,98,64,.14)" stroke-width="1"/>
+              <path class="sheen" d="M -100 -100 L -50 -50 L 0 -100 Z" fill="url(#sheen)"/>
+            </g>
+            <g class="flap" id="f1">
+              <path class="face" d="M 100 -100 L 50 -50 L 100 0 Z" fill="#FFFDF8" stroke="rgba(124,98,64,.14)" stroke-width="1"/>
+              <path class="sheen" d="M 100 -100 L 50 -50 L 100 0 Z" fill="url(#sheen)"/>
+            </g>
+            <g class="flap" id="f2">
+              <path class="face" d="M 100 100 L 50 50 L 0 100 Z" fill="#FFFDF8" stroke="rgba(124,98,64,.14)" stroke-width="1"/>
+              <path class="sheen" d="M 100 100 L 50 50 L 0 100 Z" fill="url(#sheen)"/>
+            </g>
+            <g class="flap" id="f3">
+              <path class="face" d="M -100 100 L -50 50 L -100 0 Z" fill="#FFFDF8" stroke="rgba(124,98,64,.14)" stroke-width="1"/>
+              <path class="sheen" d="M -100 100 L -50 50 L -100 0 Z" fill="url(#sheen)"/>
+            </g>
+          </g>
+          <!-- 中心图钉（完成后弹出） -->
+          <g id="pinG" transform="scale(0)">
+            <circle r="9" fill="url(#pinFace)" stroke="#D89A3E" stroke-width="1"/>
+            <circle r="3" fill="#A9742B"/>
+            <circle cx="-2.6" cy="-2.8" r="1.7" fill="#FFF6D8"/>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div id="ui">
+    <div id="msg"><div class="l1" id="msgL1">起风啦</div><div class="l2" id="msgL2">愿你的好心情，像它一样转个不停</div></div>
+    <p id="hint">轻触屏幕，折起第一个角</p>
+    <div id="dots"><i></i><i></i><i></i><i></i></div>
+    <button id="replay">再折一架</button>
+  </div>
+</div>
+
+<button id="mute" aria-label="声音开关">🔊</button>
+
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+ * ★ 自定义文案（想改祝福语改这里；改完记得同步顶部 <title>）
+ * ============================================================ */
+var CONFIG = {
+  title:     '折一架小风车',
+  hint0:     '轻触屏幕，折起第一个角',
+  hints:     ['很好，还剩 3 个角', '慢慢来，还剩 2 个', '最后一个角——'],
+  gustHint:  '轻触屏幕，送一阵风',
+  msgLine1:  '起风啦',
+  msgLine2:  '愿你的好心情，像它一样转个不停',
+  replayText:'再折一架'
+};
+
+/* ============================================================
+ * ★ 四片风车叶（折起顺序：左上 → 右上 → 右下 → 左下）
+ *   px/py = 折痕中点，deg = 折痕角度；折痕从剪口端点 (±50,±50)
+ *   连到边中点，角尖沿折痕翻到正中心，变成一片带缺口的叶片
+ *   想换颜色只改 color 即可，渐变会自动生成
+ * ============================================================ */
+var FLAPS = [
+  { id:'f0', px:-25, py:-75, deg:-45, color:'#FF6B6B', note:523.25, corner:[-100,-100] },
+  { id:'f1', px: 75, py:-25, deg: 45, color:'#FFD93D', note:659.25, corner:[ 100,-100] },
+  { id:'f2', px: 25, py: 75, deg:-45, color:'#6BCB77', note:783.99, corner:[ 100, 100] },
+  { id:'f3', px:-75, py: 25, deg: 45, color:'#4D96FF', note:1046.5, corner:[-100, 100] }
+];
+
+var CREAM = '#FFFDF8';
+
+/* ---------- DOM ---------- */
+function $(s) { return document.querySelector(s); }
+var paperG = $('#paperG'), head = $('#head'), stickG = $('#stickG'), pinG = $('#pinG');
+var hintEl = $('#hint'), msgEl = $('#msg'), replayBtn = $('#replay'), muteBtn = $('#mute');
+var dots = Array.prototype.slice.call(document.querySelectorAll('#dots i'));
+
+FLAPS.forEach(function (f) {
+  f.g = document.getElementById(f.id);
+  f.face = f.g.querySelector('.face');
+  var grad = document.getElementById('b' + FLAPS.indexOf(f));
+  grad.querySelector('.lt').setAttribute('stop-color', shade(f.color, 26));
+  grad.querySelector('.dk').setAttribute('stop-color', shade(f.color, -20));
+  f.gradId = 'b' + FLAPS.indexOf(f);
+});
+
+/* ---------- 文案注入 ---------- */
+document.getElementById('title').textContent = CONFIG.title;
+document.title = CONFIG.title;
+$('#msgL1').textContent = CONFIG.msgLine1;
+$('#msgL2').textContent = CONFIG.msgLine2;
+replayBtn.textContent = CONFIG.replayText;
+setHint(CONFIG.hint0);
+
+/* ---------- 小工具 ---------- */
+function shade(hex, amt) {
+  var n = parseInt(hex.slice(1), 16);
+  var r = Math.min(255, Math.max(0, (n >> 16) + amt));
+  var g = Math.min(255, Math.max(0, ((n >> 8) & 255) + amt));
+  var b = Math.min(255, Math.max(0, (n & 255) + amt));
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+function smooth(p) { return p * p * (3 - 2 * p); }
+function easeInOutC(p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+function easeOutC(p) { return 1 - Math.pow(1 - p, 3); }
+function easeOutBack(p) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); }
+function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+function setHint(text, small) {
+  hintEl.textContent = text;
+  hintEl.classList.toggle('small', !!small);
+}
+
+/* ---------- 极简补间引擎 ---------- */
+var tweens = [];
+function tween(dur, upd, opts) {
+  opts = opts || {};
+  var t = { t0: null, dur: dur, upd: upd, done: opts.done, ease: opts.ease || easeInOutC };
+  tweens.push(t);
+  return t;
+}
+function stepTweens(now) {
+  for (var i = tweens.length - 1; i >= 0; i--) {
+    var t = tweens[i];
+    if (t.t0 === null) t.t0 = now;
+    var p = (now - t.t0) / t.dur;
+    if (p >= 1) p = 1;
+    t.upd(t.ease(p), p);
+    if (p === 1) { tweens.splice(i, 1); if (t.done) t.done(); }
+  }
+}
+
+/* ---------- 音效（WebAudio 合成，无外部文件；微信需先点击页面，本动画首个动作就是点击） ---------- */
+var AC = null, muted = false;
+function ensureAC() {
+  try {
+    if (!AC) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (C) AC = new C();
+    }
+    if (AC && AC.state === 'suspended') AC.resume();
+  } catch (e) {}
+}
+function note(freq, delay, dur, vol, type) {
+  if (!AC || muted) return;
+  try {
+    delay = delay || 0; dur = dur || .4; vol = vol || .12; type = type || 'triangle';
+    var t0 = AC.currentTime + delay;
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + .02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(AC.destination);
+    o.start(t0); o.stop(t0 + dur + .06);
+  } catch (e) {}
+}
+function whoosh() {
+  if (!AC || muted) return;
+  try {
+    var dur = .45, sr = AC.sampleRate;
+    var buf = AC.createBuffer(1, Math.floor(sr * dur), sr);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 1.6);
+    }
+    var src = AC.createBufferSource(); src.buffer = buf;
+    var f = AC.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .9;
+    f.frequency.setValueAtTime(450, AC.currentTime);
+    f.frequency.linearRampToValueAtTime(1300, AC.currentTime + dur * .55);
+    var g = AC.createGain(); g.gain.value = .09;
+    src.connect(f); f.connect(g); g.connect(AC.destination);
+    src.start();
+  } catch (e) {}
+}
+function chord() {
+  note(523.25, 0,   .7, .09, 'sine');
+  note(659.25, .09, .7, .08, 'sine');
+  note(783.99, .18, .8, .08, 'sine');
+  note(1046.5, .30, 1.1, .07, 'sine');
+  note(1568,   .45, .9, .045, 'sine');
+}
+
+/* ---------- 微风粒子（背景画布：花瓣 + 撒落亮点） ---------- */
+var cv = $('#wind');
+var ctx = null;
+try { ctx = cv.getContext ? cv.getContext('2d') : null; } catch (e) { ctx = null; }
+var W = 0, H = 0;
+var parts = [], petalsOn = false;
+var RM = false;
+try { RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+var BRIGHT = ['#FF6B6B', '#FFD93D', '#6BCB77', '#4D96FF', '#FFB3C6'];
+var PETAL = ['#FFC9D6', '#FFE9C7', '#CBE3FF', '#D9F2DC'];
+
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  if (!ctx) return;
+  var d = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function spawnPetal() {
+  parts.push({
+    kind: 'petal',
+    x: -24, y: Math.random() * H * .72,
+    vx: 34 + Math.random() * 40, vy: 9 + Math.random() * 15,
+    rot: Math.random() * 6.28, vr: (Math.random() - .5) * 2.4,
+    rx: 3.2 + Math.random() * 3, ry: 2 + Math.random() * 1.8,
+    sf: 1.1 + Math.random() * 1.6, ph: Math.random() * 6.28,
+    a: .4 + Math.random() * .45,
+    c: PETAL[(Math.random() * PETAL.length) | 0], age: 0
+  });
+}
+function burst(x, y, n) {
+  for (var i = 0; i < n; i++) {
+    var th = Math.random() * 6.28, sp = 70 + Math.random() * 150;
+    parts.push({
+      kind: 'burst',
+      x: x, y: y,
+      vx: Math.cos(th) * sp, vy: Math.sin(th) * sp - 70,
+      rot: 0, vr: (Math.random() - .5) * 10,
+      r: 1.6 + Math.random() * 2,
+      life: .55 + Math.random() * .4,
+      c: BRIGHT[(Math.random() * BRIGHT.length) | 0], age: 0
+    });
+  }
+}
+function headScreen() {
+  var r = paperG.ownerSVGElement.getBoundingClientRect();
+  var u = r.width / 340;
+  return { x: r.left + r.width * .5, y: r.top + r.height * (140 / 450), u: u };
+}
+function burstAtHead(n) { var c = headScreen(); burst(c.x, c.y, n); }
+function burstAtCorner(f, n) {
+  var c = headScreen();
+  burst(c.x + f.corner[0] * c.u, c.y + f.corner[1] * c.u, n);
+}
+function drawParticles(dt) {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, W, H);
+  if (petalsOn && !RM && Math.random() < dt * 1.7) spawnPetal();
+  for (var i = parts.length - 1; i >= 0; i--) {
+    var p = parts[i];
+    p.age += dt;
+    if (p.kind === 'petal') {
+      p.x += (p.vx + Math.sin(time * p.sf + p.ph) * 14) * dt;
+      p.y += (p.vy + Math.cos(time * p.sf * .8 + p.ph) * 9) * dt;
+      p.rot += p.vr * dt;
+      if (p.x > W + 30 || p.y > H + 30) { parts.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = p.a; ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.ellipse(0, 0, p.rx, p.ry, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    } else {
+      p.vy += 170 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      if (p.age > p.life) { parts.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 主状态机 ---------- */
+var state = 'entering';   // entering → ready → folding → completing → done → unfolding → ready
+var folded = 0;
+var time = 0, lastT = performance.now();
+var enterS = .6, enterDone = false, bobRamp = 0;
+var spinOn = false, spinDamping = false, checkSpin = null;
+var baseW = 0, w = 0, ang = 0, gustAt = 1.4;
+
+function foldT(f, k) {
+  return 'translate(' + f.px + ' ' + f.py + ') rotate(' + f.deg + ') scale(1 ' + k.toFixed(4) +
+         ') rotate(' + (-f.deg) + ') translate(' + (-f.px) + ' ' + (-f.py) + ')';
+}
+function stickT(k) {
+  return 'translate(0 -8) scale(1 ' + k.toFixed(4) + ') translate(0 8)';
+}
+
+/* 折起一个角：k 从 1 → -1（沿折痕镜像翻转），中途翻出彩色面 */
+function foldNext() {
+  if (state !== 'ready') return;
+  state = 'folding';
+  var f = FLAPS[folded];
+  tween(840, function (e, p) {
+    var k = Math.cos(Math.PI * smooth(p));
+    f.g.setAttribute('transform', foldT(f, k));
+    if (p >= .5 && !f.flipped) {
+      f.flipped = true;
+      f.face.setAttribute('fill', 'url(#' + f.gradId + ')');
+    }
+  }, {
+    ease: function (p) { return p; },
+    done: function () {
+      folded++;
+      var d = dots[folded - 1];
+      d.classList.add('on');
+      d.style.background = f.color;
+      note(f.note); vibrate(14); burstAtCorner(f, 6);
+      if (folded >= 4) {
+        complete();
+      } else {
+        state = 'ready';
+        setHint(CONFIG.hints[folded - 1]);
+      }
+    }
+  });
+}
+
+/* 第四折完成 → 图钉弹出、小棒生长、起风、花瓣、寄语 */
+function complete() {
+  state = 'completing';
+  setHint('');
+  chord();
+  burstAtHead(18);
+
+  setTimeout(function () {
+    tween(380, function (e) { pinG.setAttribute('transform', 'scale(' + e.toFixed(3) + ')'); }, { ease: easeOutBack });
+    note(1046.5, 0, .5, .1, 'sine');
+  }, 120);
+
+  setTimeout(function () {
+    tween(480, function (e) { stickG.setAttribute('transform', stickT(e)); }, { ease: easeOutBack });
+  }, 420);
+
+  setTimeout(function () {
+    spinOn = true; baseW = 0; gustAt = 1.2;
+    tween(1600, function (e) { baseW = 46 * e; }, { ease: easeOutC });
+  }, 700);
+
+  setTimeout(function () {
+    petalsOn = !RM;
+    msgEl.classList.add('show');
+    state = 'done';
+  }, 1000);
+
+  setTimeout(function () { replayBtn.classList.add('show'); }, 2000);
+  setTimeout(function () { setHint(CONFIG.gustHint, true); }, 2700);
+}
+
+/* 一阵风：加速 + 撒亮点 + 呼呼声 */
+function gust(user) {
+  if (!spinOn || spinDamping) return;
+  w += 240 + Math.random() * 180;
+  burstAtHead(8);
+  whoosh();
+  if (user) vibrate(10);
+}
+
+/* 重玩：收风 → 转回原位 → 四角同时展开 → 回到一张素纸 */
+function replay() {
+  if (state !== 'done') return;
+  state = 'unfolding';
+  replayBtn.classList.remove('show');
+  msgEl.classList.remove('show');
+  setHint('');
+  petalsOn = false;
+  note(392, 0, .3, .07, 'sine');
+
+  tween(300, function (e) { stickG.setAttribute('transform', stickT(1 - e)); });
+  tween(260, function (e) { pinG.setAttribute('transform', 'scale(' + (1 - e).toFixed(3) + ')'); });
+
+  spinDamping = true;
+  baseW = 0; /* 关键：把目标风速归零，否则基础风速的拉动会与风阻衰减平衡在非零值，风车永远停不下来 */
+  checkSpin = function () {
+    var a0 = ang, target = Math.round(ang / 360) * 360;
+    tween(620, function (e) {
+      ang = a0 + (target - a0) * e;
+      head.setAttribute('transform', 'rotate(' + ang.toFixed(2) + ')');
+    });
+  };
+
+  FLAPS.forEach(function (f, i) {
+    setTimeout(function () {
+      tween(430, function (e, p) {
+        var k = -1 + 2 * e;
+        f.g.setAttribute('transform', foldT(f, k));
+        if (p >= .5 && f.flipped) {
+          f.flipped = false;
+          f.face.setAttribute('fill', CREAM);
+        }
+      }, { done: function () { f.g.removeAttribute('transform'); } });
+    }, i * 90);
+  });
+
+  setTimeout(function () {
+    folded = 0;
+    dots.forEach(function (d) { d.classList.remove('on'); d.style.background = ''; });
+    setHint(CONFIG.hint0);
+    state = 'ready';
+  }, 3 * 90 + 460 + 150);
+}
+
+/* ---------- 主循环 ---------- */
+function frame(now) {
+  var dt = Math.min(.05, (now - lastT) / 1000);
+  lastT = now; time += dt;
+  stepTweens(now);
+
+  if (spinOn) {
+    w += (baseW - w) * Math.min(1, dt * 1.6);
+    if (spinDamping) {
+      w *= Math.exp(-dt * 2.2);
+      if (w < 6) {
+        spinOn = false; spinDamping = false;
+        if (checkSpin) { checkSpin(); checkSpin = null; }
+      }
+    } else {
+      gustAt -= dt;
+      if (gustAt <= 0) { gust(false); gustAt = 2.6 + Math.random() * 3.4; }
+    }
+    ang += w * dt;
+    head.setAttribute('transform', 'rotate(' + ang.toFixed(2) + ')');
+  }
+
+  /* 纸的整体：入场缩放 + 轻微上下浮动（像被举在风里） */
+  var bobA = (state === 'done' ? 5 : 2) * bobRamp;
+  var bob = Math.sin(time * 1.6) * bobA;
+  paperG.setAttribute('transform', 'translate(0 ' + bob.toFixed(2) + ') scale(' + enterS.toFixed(4) + ')');
+
+  drawParticles(dt);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 输入 ---------- */
+function onTap() {
+  ensureAC();
+  if (state === 'ready') foldNext();
+  else if (state === 'done') gust(true);
+}
+var downEvt = window.PointerEvent ? 'pointerdown' : (('ontouchstart' in window) ? 'touchstart' : 'mousedown');
+document.addEventListener(downEvt, function (e) {
+  if (e.target && e.target.closest && e.target.closest('#replay,#mute')) return;
+  onTap(e);
+}, { passive: true });
+window.addEventListener('keydown', function (e) {
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); onTap(); }
+});
+replayBtn.addEventListener('click', function (e) { e.stopPropagation(); replay(); });
+muteBtn.addEventListener('click', function (e) {
+  e.stopPropagation();
+  muted = !muted;
+  muteBtn.textContent = muted ? '🔇' : '🔊';
+});
+
+/* 微信/移动端：禁掉拉动刷新与长按菜单 */
+document.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+/* ---------- 入场 ---------- */
+tween(760, function (e, p) {
+  enterS = .6 + .4 * e;
+  paperG.style.opacity = String(Math.min(1, p * 1.6));
+}, {
+  ease: easeOutBack,
+  done: function () {
+    enterDone = true;
+    tween(900, function (e) { bobRamp = e; });
+    state = 'ready';
+  }
+});
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
