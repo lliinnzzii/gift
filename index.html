@@ -139,9 +139,9 @@ try {
   SND.launch = new Audio('sound/烟花点燃上升.mp3');
   SND.boom1 = new Audio('sound/烟花爆炸1.mp3');
   SND.boom2 = new Audio('sound/烟花爆炸2.mp3');
-  SND.launch.volume = 0.15; SND.launch.preload = 'auto';
-  SND.boom1.volume = 0.25; SND.boom1.preload = 'auto';
-  SND.boom2.volume = 0.25; SND.boom2.preload = 'auto';
+  SND.launch.volume = 0.09; SND.launch.preload = 'auto';
+  SND.boom1.volume = 0.15; SND.boom1.preload = 'auto';
+  SND.boom2.volume = 0.15; SND.boom2.preload = 'auto';
 } catch (e) { SND = {}; }
 function ensureAC() {
   try {
@@ -221,18 +221,18 @@ function noiseBurst(delay, dur, fromHz, toHz, vol, type) {
   } catch (e) {}
 }
 var lastBoom = 0;
-function sndTick()  { tone(720, 0, .12, .10, 'square'); }
-function sndGo()    { tone(523, 0, .5, .10); tone(659, .07, .5, .09); tone(784, .14, .6, .09); tone(1046, .22, .9, .08); }
+function sndTick()  { tone(720, 0, .12, .06, 'square'); }
+function sndGo()    { tone(523, 0, .5, .06); tone(659, .07, .5, .055); tone(784, .14, .6, .05); tone(1046, .22, .9, .045); }
 function sndLaunch() {
-  if (playBuf('launch', 0.15)) return;
-  playSnd(SND.launch, 0.15);
+  if (playBuf('launch', 0.09)) return;
+  playSnd(SND.launch, 0.09);
 }
 function sndBoom(big) {
   var t = performance.now();
   if (t - lastBoom < 70) return;
   lastBoom = t;
   var pick2 = Math.random() < 0.5 ? 'boom1' : 'boom2';
-  var vol = big ? 0.28 : 0.2;
+  var vol = big ? 0.17 : 0.12;
   if (playBuf(pick2, vol)) return;
   playSnd(SND[pick2], vol);
 }
@@ -292,7 +292,7 @@ function launchRocket(tx, targetY, type, hue) {
   if (rockets.length >= MAXR) return;
   tx = Math.max(20, Math.min(W - 20, tx));
   targetY = Math.max(H * 0.07, Math.min(H * 0.56, targetY));
-  if (type === 'dog1' || type === 'dog2' || type === 'heart') {
+  if (type === 'dog1' || type === 'dog2' || type === 'dog1big' || type === 'heart') {
     var pe = ((type === 'heart') ? 105 : (type === 'dog1big') ? 145 : 118) * SCALE * 1.05;
     tx = Math.max(pe, Math.min(W - pe, tx));
     targetY = Math.max(H * 0.05 + pe * 1.1, Math.min(H * 0.60, targetY));
@@ -313,12 +313,12 @@ var DOG1 = { body: [[-0.11,-0.10],[-0.75,0.24],[-0.95,-0.26],[0.91,-0.22],[0.02,
 var DOG2 = { body: [[-0.47,0.59],[-0.89,-0.11],[0.31,0.23],[0.20,0.08],[0.49,0.48],[-0.07,-0.38],[-0.94,-0.46],[0.01,-0.72],[-0.24,0.69],[0.92,0.38],[0.79,0.23],[0.31,-0.65],[-0.09,-0.72],[0.14,-0.57],[0.14,0.19],[0.92,-0.19],[0.37,-0.55],[-0.79,-0.51],[0.79,-0.55],[0.89,-0.48],[0.83,0.53],[0.03,-0.32],[0.22,-0.51],[0.71,0.63],[0.52,0.34],[-0.43,-0.69],[0.31,-0.46],[0.96,0.06],[-0.79,0.36],[1.00,-0.04],[0.62,0.32],[-0.01,0.59],[0.09,0.42],[0.94,-0.11],[0.28,-0.57],[0.41,0.36],[-0.09,-0.48],[0.58,-0.69],[0.62,0.67],[-0.56,-0.57],[-0.35,0.63],[-0.16,0.69],[-0.64,-0.55],[-0.07,0.42],[-0.89,-0.19],[-0.58,-0.42],[-0.96,0.08],[0.05,0.51],[-0.94,0.23],[-0.98,-0.02],[-0.79,0.44],[0.14,-0.21],[-0.37,-0.57],[1.00,-0.19],[0.52,0.61],[-0.94,-0.38],[0.68,-0.67],[0.96,-0.36],[0.71,0.32],[0.58,0.51],[0.68,0.40],[0.01,0.32],[-0.68,0.44],[0.16,-0.02],[0.14,-0.13],[0.81,0.32],[-0.24,-0.72],[0.89,0.23],[-0.47,-0.53],[-0.20,-0.53],[-0.75,0.53],[1.00,-0.27],[-0.71,-0.32],[0.45,-0.63],[-0.58,0.57],[0.89,0.13],[0.05,-0.17],[-0.87,0.32],[-0.18,0.08],[0.62,0.59],[-0.66,0.55],[-0.28,-0.57],[0.39,-0.34],[0.81,0.61],[-0.79,-0.59],[0.71,-0.57],[-0.49,-0.63],[-0.26,0.04],[-0.98,-0.23],[0.92,-0.27],[-0.33,-0.67],[-0.03,0.69],[-0.18,-0.65],[-0.22,-0.13],[-0.16,0.36],[0.43,0.27],[-0.35,-0.11],[0.12,-0.69],[-0.98,-0.13],[0.68,0.48],[-0.41,-0.19],[0.07,0.25],[0.39,-0.42],[-0.20,-0.04],[0.49,-0.72],[-0.85,0.23],[0.92,0.51],[0.33,0.32],[-0.66,-0.42],[0.07,0.61],[-0.89,-0.27],[0.47,-0.36],[-0.89,-0.55],[0.83,-0.42],[-0.62,-0.34],[0.14,0.34],[-0.39,0.55],[-0.49,-0.44],[0.03,-0.63],[0.60,-0.61],[0.85,0.44],[-0.43,0.67],[0.01,0.40],[0.01,-0.40],[0.22,0.23]], face: [[-0.24,-0.04],[-0.22,-0.11],[-0.22,0.04],[-0.26,-0.11],[-0.35,-0.17],[-0.37,-0.15],[-0.26,-0.06],[-0.22,-0.06],[-0.41,-0.15],[-0.24,0.08],[-0.20,0.08],[-0.39,-0.17],[-0.20,0.02],[-0.20,-0.08],[-0.24,-0.08],[-0.39,-0.13]], scarf: [] }
 
 function explode(x, y, type, hue) {
-  var big = (type === 'chrys' || type === 'double' || type === 'heart' || type === 'dog1' || type === 'dog2');
+  var big = (type === 'chrys' || type === 'double' || type === 'heart' || type === 'dog1' || type === 'dog1big' || type === 'dog2');
   var n, i, ang, spd, hueJ, SS = SCALE;
   sndBoom(big);
   if (!RM && big) flashA = Math.min(0.20, flashA + 0.07);
   if (!RM) waves.push({ x: x, y: y, max: (big ? 95 : 62) * SCALE, life: 0.38, age: 0 });
-  if (type === 'dog1' || type === 'dog2' || type === 'heart') {
+  if (type === 'dog1' || type === 'dog2' || type === 'dog1big' || type === 'heart') {
     var groups = [], R = 118, gi, gj, gc, cc;
     if (type === 'heart') {
       var curve = function (t) {
@@ -783,6 +783,7 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
+
 
 
 
