@@ -139,9 +139,9 @@ try {
   SND.launch = new Audio('sound/烟花点燃上升.mp3');
   SND.boom1 = new Audio('sound/烟花爆炸1.mp3');
   SND.boom2 = new Audio('sound/烟花爆炸2.mp3');
-  SND.launch.volume = 0.5; SND.launch.preload = 'auto';
-  SND.boom1.volume = 0.7; SND.boom1.preload = 'auto';
-  SND.boom2.volume = 0.7; SND.boom2.preload = 'auto';
+  SND.launch.volume = 0.3; SND.launch.preload = 'auto';
+  SND.boom1.volume = 0.5; SND.boom1.preload = 'auto';
+  SND.boom2.volume = 0.5; SND.boom2.preload = 'auto';
 } catch (e) { SND = {}; }
 function ensureAC() {
   try {
@@ -220,27 +220,21 @@ function noiseBurst(delay, dur, fromHz, toHz, vol, type) {
     src.start(t0);
   } catch (e) {}
 }
-var lastBoom = 0, lastPop = 0;
+var lastBoom = 0;
 function sndTick()  { tone(720, 0, .12, .10, 'square'); }
 function sndGo()    { tone(523, 0, .5, .10); tone(659, .07, .5, .09); tone(784, .14, .6, .09); tone(1046, .22, .9, .08); }
 function sndLaunch() {
-  if (playBuf('launch', 0.5)) return;
-  playSnd(SND.launch, 0.5);
+  if (playBuf('launch', 0.3)) return;
+  playSnd(SND.launch, 0.3);
 }
 function sndBoom(big) {
   var t = performance.now();
   if (t - lastBoom < 70) return;
   lastBoom = t;
   var pick2 = Math.random() < 0.5 ? 'boom1' : 'boom2';
-  var vol = big ? 0.85 : 0.6;
+  var vol = big ? 0.55 : 0.4;
   if (playBuf(pick2, vol)) return;
   playSnd(SND[pick2], vol);
-}
-function sndPop() {
-  var t = performance.now();
-  if (t - lastPop < 60) return;
-  lastPop = t;
-  noiseBurst(0, .05, 2200, 3200, .045, 'highpass');
 }
 
 /* ---------- 画布尺寸 ---------- */
@@ -458,7 +452,6 @@ function spawnCrackle(p) {
       drag: 2.2, g: 40, life: rand(0.18, 0.34), age: 0,
       hue: 48, sat: 30, size: 1.4, trail: false, flick: true, crackle: false });
   }
-  sndPop();
 }
 
 var showOn = false;
