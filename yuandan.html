@@ -140,8 +140,8 @@ try {
   SND.boom1 = new Audio('sound/烟花爆炸1.mp3');
   SND.boom2 = new Audio('sound/烟花爆炸2.mp3');
   SND.launch.volume = 0.02; SND.launch.preload = 'auto';
-  SND.boom1.volume = 0.15; SND.boom1.preload = 'auto';
-  SND.boom2.volume = 0.15; SND.boom2.preload = 'auto';
+  SND.boom1.volume = 0.4; SND.boom1.preload = 'auto';
+  SND.boom2.volume = 0.4; SND.boom2.preload = 'auto';
 } catch (e) { SND = {}; }
 function ensureAC() {
   try {
@@ -232,7 +232,7 @@ function sndBoom(big) {
   if (t - lastBoom < 70) return;
   lastBoom = t;
   var pick2 = Math.random() < 0.5 ? 'boom1' : 'boom2';
-  var vol = big ? 0.17 : 0.12;
+  var vol = big ? 0.55 : 0.4;
   if (playBuf(pick2, vol)) return;
   playSnd(SND[pick2], vol);
 }
