@@ -293,7 +293,7 @@ function launchRocket(tx, targetY, type, hue) {
   tx = Math.max(20, Math.min(W - 20, tx));
   targetY = Math.max(H * 0.07, Math.min(H * 0.56, targetY));
   if (type === 'dog1' || type === 'dog2' || type === 'heart') {
-    var pe = (type === 'heart' ? 105 : 118) * SCALE * 1.05;
+    var pe = ((type === 'heart') ? 105 : (type === 'dog1big') ? 145 : 118) * SCALE * 1.05;
     tx = Math.max(pe, Math.min(W - pe, tx));
     targetY = Math.max(H * 0.05 + pe * 1.1, Math.min(H * 0.60, targetY));
   }
@@ -361,12 +361,13 @@ function explode(x, y, type, hue) {
       ];
       R = 105;
     } else {
-      var dp = (type === 'dog1') ? DOG1 : DOG2;
-      var fh = pick([45, 190, 310, 130]);
+      var dp = (type === 'dog1' || type === 'dog1big') ? DOG1 : DOG2;
+      var fh = (type === 'dog1big') ? 45 : pick([45, 190, 310, 130]);
       groups = [
         { pts: dp.body, hue: 220, sat: 12, size: 2.2, T: 0.5, hold: 1.4, flick: true },
         { pts: dp.face, hue: fh, sat: 70, size: 2.9, T: 0.5, hold: 1.4, flick: false }
       ];
+      if (type === 'dog1big') R = 145;
     }
     R *= SCALE;
     var fade = 0.6;
@@ -525,11 +526,15 @@ function startCountdown() {
     sndGo();
     topEl.classList.add('show');
     setHint(CONFIG.hintDone);
-    // 开场齐射：小狗 + 爱心 + 大花，盛大的第一印象
-    volley(2, 150, false);
-    setTimeout(function () { if (state === 'show') launchRocket(W * 0.30, H * 0.26, 'dog1', 30); }, 400);
-    setTimeout(function () { if (state === 'show') launchRocket(W * 0.66, H * 0.30, 'dog2', 30); }, 800);
-    setTimeout(function () { if (state === 'show') launchRocket(W * 0.48, H * 0.22, 'heart', 348); }, 1200); setTimeout(function () { if (state === 'show') launchRocket(W / 2, H * 0.15, 'willow', 45); }, 1650);
+    // 开场：正中央一朵稍大的小狗烟花，定格后群发放映
+    setTimeout(function () { if (state === 'show') launchRocket(W * 0.50, H * 0.30, 'dog1big', 45); }, 250);
+    setTimeout(function () {
+      if (state !== 'show') return;
+      volley(2, 150, false);
+      setTimeout(function () { if (state === 'show') launchRocket(W * 0.66, H * 0.30, 'dog2', 30); }, 100);
+      setTimeout(function () { if (state === 'show') launchRocket(W / 2, H * 0.15, 'willow', 45); }, 300);
+      scheduleVolley();
+    }, 2700);
     scheduleVolley();
   }, 2700);
 }
