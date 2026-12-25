@@ -139,7 +139,7 @@ try {
   SND.launch = new Audio('sound/烟花点燃上升.mp3');
   SND.boom1 = new Audio('sound/烟花爆炸1.mp3');
   SND.boom2 = new Audio('sound/烟花爆炸2.mp3');
-  SND.launch.volume = 0.09; SND.launch.preload = 'auto';
+  SND.launch.volume = 0.02; SND.launch.preload = 'auto';
   SND.boom1.volume = 0.15; SND.boom1.preload = 'auto';
   SND.boom2.volume = 0.15; SND.boom2.preload = 'auto';
 } catch (e) { SND = {}; }
@@ -224,8 +224,8 @@ var lastBoom = 0;
 function sndTick()  { tone(720, 0, .12, .06, 'square'); }
 function sndGo()    { tone(523, 0, .5, .06); tone(659, .07, .5, .055); tone(784, .14, .6, .05); tone(1046, .22, .9, .045); }
 function sndLaunch() {
-  if (playBuf('launch', 0.09)) return;
-  playSnd(SND.launch, 0.09);
+  if (playBuf('launch', 0.02)) return;
+  playSnd(SND.launch, 0.02);
 }
 function sndBoom(big) {
   var t = performance.now();
