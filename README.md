@@ -3,7 +3,7 @@
 > 本仓库现有两个页面：
 > - `index.html` —— 纸风车动画，地址 `https://lliinnzzii.github.io/gift/`
 > - `yuandan.html` —— 元旦烟花秀，地址 `https://lliinnzzii.github.io/gift/yuandan.html`
->   （需同时上传 `yuandan.html` + `yuandan-share.png` 两个文件）
+>   （需同时上传 `yuandan.html` + `yuandan-share.png` + `sound` 文件夹（3 个音效））
 >   交互：轻触开始倒数 3·2·1 → 盛大烟花秀（含比熊狗头×2、爱心等图样烟花）→
 >   之后每点一下屏幕，烟花就在点击处立刻绽放（点击按「小狗1 → 小狗2 → 爱心 → 随机」循环）
 
