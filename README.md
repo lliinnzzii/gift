@@ -1,13 +1,18 @@
-# 折一架小风车 · 微信可打开的网页动画
+# 两份小礼物 · 微信可打开的网页动画
 
-> 本仓库现有两个页面：
-> - `index.html` —— 纸风车动画，地址 `https://lliinnzzii.github.io/gift/`
-> - `yuandan.html` —— 元旦烟花秀，地址 `https://lliinnzzii.github.io/gift/yuandan.html`
->   （需同时上传 `yuandan.html` + `yuandan-share.png` + `sound` 文件夹（3 个音效））
->   交互：轻触开始倒数 3·2·1 → 盛大烟花秀（含比熊狗头×2、爱心等图样烟花）→
->   之后每点一下屏幕，烟花就在点击处立刻绽放（点击按「小狗1 → 小狗2 → 爱心 → 随机」循环）
+> 入口：`https://lliinnzzii.github.io/gift/` —— 首页可选「元旦烟花秀」或「折一架小风车」，
+> 顶部切换栏可随时在两者之间切换、或返回首页。
+>
+> - `index.html` —— 切换首页（入口）
+> - `yuandan.html` —— 元旦烟花秀，也可直达 `https://lliinnzzii.github.io/gift/#fireworks`
+> - `fengche.html` —— 折纸风车，也可直达 `https://lliinnzzii.github.io/gift/#pinwheel`
+>
+> 上传时需要：`index.html` + `yuandan.html` + `fengche.html` + `yuandan-share.png` + `share.png` + `sound` 文件夹（3 个音效）
+>
+> 烟花秀交互：轻触开始倒数 3·2·1 → 正中央升起专属小狗烟花登场 → 盛大烟花秀（含比熊狗头×2、爱心等图样烟花）→
+> 之后每点一下屏幕，烟花就在点击处立刻绽放（点击按「小狗1 → 小狗2 → 爱心 → 随机」循环）
 
-一个单文件网页动画：一张正方形的纸，每点一次屏幕折起一个角（共 4 次），
+纸风车：一张正方形的纸，每点一次屏幕折起一个角（共 4 次），
 折完变成一架彩色纸风车，插上小木棒，在微风中转动。
 完成后再点屏幕可以「送一阵风」，还可以点「再折一架」重新演示。
 
