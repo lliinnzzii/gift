@@ -810,98 +810,35 @@ function drawScene(dt) {
   drawGroundDogs();
 }
 
-/* 把散点串成有序路径（最近邻贪心），供线稿描边使用；结果缓存 */
-var OUTLINE_CACHE = {};
-function outlinePath(pat) {
-  var key = pat === DOG1 ? 'd1' : 'd2';
-  if (OUTLINE_CACHE[key]) return OUTLINE_CACHE[key];
-  var src = pat.body.slice(), path = [];
-  if (src.length) {
-    /* 从最左上的点出发 */
-    var si = 0;
-    for (var i = 1; i < src.length; i++) if (src[i][1] > src[si][1]) si = i;
-    var cur = src.splice(si, 1)[0];
-    path.push(cur);
-    while (src.length) {
-      var bi = 0, bd = Infinity;
-      for (var j = 0; j < src.length; j++) {
-        var dx = src[j][0] - cur[0], dy = src[j][1] - cur[1];
-        var d = dx * dx + dy * dy;
-        if (d < bd) { bd = d; bi = j; }
-      }
-      cur = src.splice(bi, 1)[0];
-      path.push(cur);
-    }
-  }
-  OUTLINE_CACHE[key] = path;
-  return path;
-}
-
-/* 底部小狗线稿：dog1（头像）在左下，dog2（躺平）在右下 */
+/* \u5e95\u90e8\u5c0f\u72d7\uff1a\u76f4\u63a5\u7528\u70df\u82b1\u7684\u70b9\u9635\uff08\u4e0e\u5929\u4e0a\u7684\u5c0f\u72d7\u70df\u82b1\u540c\u4e00\u5957\u6570\u636e\uff09\uff0c
+   \u56fa\u5b9a\u5728\u539f\u5730\u753b\u51fa\u3001\u4e0d\u505a\u7c92\u5b50\u98de\u6563\uff0c\u53ea\u6709\u547c\u5438\u660e\u6697\u3002\u4e0d\u8fde\u7ebf\uff0c\u6240\u4ee5\u4e0d\u4f1a\u8fde\u7b14\u3002 */
 function drawGroundDogs() {
   var breath = 0.78 + 0.22 * Math.sin(time * 1.3);
-  var R1 = Math.min(W, H) * 0.105, R2 = Math.min(W, H) * 0.118;
-  /* 左下：dog1 头像 */
-  drawDogOutline(DOG1, W * 0.19, groundY - H * 0.072, R1, 0.42 * breath, time);
-  /* 右下：dog2 躺平 */
-  drawDogOutline(DOG2, W * 0.82, groundY - H * 0.062, R2, 0.42 * breath, time + 1.7);
+  var a = 0.55 * breath;
+  var base = Math.min(W, H);
+  /* \u5de6\u4e0b\uff1adog1 \u5934\u50cf */
+  drawDogDots(DOG1, W * 0.19, groundY - H * 0.072, base * 0.105, a, time);
+  /* \u53f3\u4e0b\uff1adog2 \u8eba\u5e73 */
+  drawDogDots(DOG2, W * 0.82, groundY - H * 0.062, base * 0.118, a, time + 1.7);
 }
-function drawDogOutline(pat, cx, cy, R, alpha, t) {
-  var path = outlinePath(pat), i, q, x, y;
-  ctx.save();
+function drawDogDots(pat, cx, cy, R, alpha, t) {
+  var i, q, x, y, tw;
   ctx.globalCompositeOperation = 'lighter';
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  /* 外发光：粗而淡的一层 */
-  ctx.strokeStyle = 'rgba(200,220,255,' + (alpha * 0.22).toFixed(3) + ')';
-  ctx.lineWidth = 4.5;
-  strokeSmooth(path, cx, cy, R);
-  /* 主线稿 */
-  ctx.strokeStyle = 'rgba(226,238,255,' + alpha.toFixed(3) + ')';
-  ctx.lineWidth = 1.6;
-  strokeSmooth(path, cx, cy, R);
-  /* 五官：实心金色圆点 */
+  /* \u8f6e\u5ed3\uff1a\u767d\u8272\u5149\u6591\uff0c\u6bcf\u70b9\u5fae\u95ea */
+  for (i = 0; i < pat.body.length; i++) {
+    q = pat.body[i];
+    x = cx + q[0] * R; y = cy - q[1] * R;
+    tw = 0.8 + 0.2 * Math.sin(t * 1.8 + i * 0.9);
+    drawSpot(whiteSpot(), x, y, 2.6, alpha * tw);
+  }
+  /* \u4e94\u5b98\uff1a\u91d1\u8272\uff0c\u7565\u4eae */
   for (i = 0; i < pat.face.length; i++) {
     q = pat.face[i];
     x = cx + q[0] * R; y = cy - q[1] * R;
-    ctx.fillStyle = 'rgba(255,200,96,' + (alpha * 1.35).toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(x, y, 2.1, 0, 6.2832); ctx.fill();
+    drawSpot(spot(45), x, y, 3.4, alpha * 1.3);
   }
-  ctx.restore();
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-}
-/* 用二次贝塞尔把有序点串成平滑曲线；相邻点距离超过阈值则断开（避免横穿内部的乱线） */
-function strokeSmooth(path, cx, cy, R) {
-  var n = path.length;
-  if (n < 3) return;
-  /* 阈值：按点阵平均间距的 2.2 倍动态计算 */
-  var sum = 0, cnt = 0;
-  for (var k = 1; k < n; k++) {
-    sum += Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]);
-    cnt++;
-  }
-  var avg = cnt ? sum / cnt : 0.08;
-  var thresh = (avg * 2.8) * R;   /* 换算为屏幕像素 */
-  ctx.beginPath();
-  var px0 = cx + path[0][0] * R, py0 = cy - path[0][1] * R;
-  ctx.moveTo(px0, py0);
-  var prevX = px0, prevY = py0;
-  for (var i = 1; i < n - 1; i++) {
-    var xa = cx + path[i][0] * R, ya = cy - path[i][1] * R;
-    var xb = cx + path[i + 1][0] * R, yb = cy - path[i + 1][1] * R;
-    var mx = (xa + xb) / 2, my = (ya + yb) / 2;
-    /* 若上一段到当前中点距离过大，抬笔重新起笔 */
-    if (Math.hypot(mx - prevX, my - prevY) > thresh) {
-      ctx.moveTo(mx, my);
-    } else {
-      ctx.quadraticCurveTo(xa, ya, mx, my);
-    }
-    prevX = mx; prevY = my;
-  }
-  var xl = cx + path[n - 1][0] * R, yl = cy - path[n - 1][1] * R;
-  if (Math.hypot(xl - prevX, yl - prevY) <= thresh) ctx.lineTo(xl, yl);
-  ctx.stroke();
 }
 
 function drawFireworks(dt) {
