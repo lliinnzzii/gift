@@ -375,13 +375,30 @@ function explode(x, y, type, hue) {
   sndBoom(big);
   if (!RM && big) flashA = Math.min(0.20, flashA + 0.07);
   if (!RM) waves.push({ x: x, y: y, max: (big ? 95 : 62) * SCALE, life: 0.38, age: 0 });
-  /* 开场小狗：双层冲击波 + 照亮全城 */
+  /* 开场：金丝花冠、银白轮廓与城市暖光 */
   if (type === 'dog1big') {
     if (!RM) {
       waves.push({ x: x, y: y, max: 230 * SCALE, life: 0.7, age: -0.05 });
       waves.push({ x: x, y: y, max: 150 * SCALE, life: 0.5, age: 0 });
     }
     glows.push({ x: x, y: y, r: Math.max(W, H) * 0.75, a: 1, hue: 45, life: 2.2, age: 0 });
+    if (!RM) {
+      /* 金丝从轮廓外围轻轻垂落，避免遮住五官。 */
+      for (var ki = 0; ki < 48; ki++) {
+        var ka = ki / 48 * Math.PI * 2;
+        var kr = 166 * SCALE;
+        var kx = x + Math.cos(ka) * kr;
+        var ky = y + Math.sin(ka) * kr * 0.72;
+        addPart({ x: kx, y: ky, px: kx, py: ky,
+          vx: Math.cos(ka) * 15 * SCALE, vy: -12 * SCALE,
+          drag: 0.85, g: 34 * SCALE, life: 1.65, age: -1.65 - ki / 48 * 0.35,
+          hue: 42 + ki % 9, sat: 60, size: 0.85 * SCALE,
+          trail: true, flick: true, core: true, crackle: false });
+      }
+    }
+    /* 以实际爆开时间衔接下一幕，留出完整谢幕时间。 */
+    setTimeout(beginOpeningFinale, 4800);
+
   }
   /* 光爆照亮 + 余烟 */
   glows.push({ x: x, y: y, r: Math.max(W, H) * (big ? 0.42 : 0.3), a: big ? 0.9 : 0.6, hue: hue, life: 1.3, age: 0 });
@@ -442,15 +459,17 @@ function explode(x, y, type, hue) {
       var fh = (type === 'dog1big') ? 45 : pick([45, 190, 310, 130]);
       if (type === 'dog1big') {
         /* 开场专属：轮廓先成型并长定格 → 五官延迟点亮 → 环绕星尘；消散时向上飘散 */
-        var orbit = [];
-        for (var oi = 0; oi < 34; oi++) {
-          var oa = (oi / 34) * 6.2832;
-          orbit.push([Math.cos(oa) * 1.34, Math.sin(oa) * 1.34, 0.5 + Math.random() * 0.5, oa]);
+        var orbit = [], jewels = [];
+        for (var oi = 0; oi < 28; oi++) {
+          var oa = (oi / 28) * 6.2832;
+          orbit.push([Math.cos(oa) * 1.16, Math.sin(oa) * 0.88, 0.5 + Math.random() * 0.35, oa]);
+          if (oi % 4 === 0) jewels.push([Math.cos(oa) * 1.16, Math.sin(oa) * 0.88, 1, oa]);
         }
         groups = [
-          { pts: dp.body, hue: 220, sat: 12, size: 2.4, T: 0.55, hold: 2.3, fade: 1.1, flick: true,  rise: true },
+          { pts: dp.body, hue: 220, sat: 12, size: 2.4, T: 0.55, hold: 2.3, fade: 1.1, flick: true, reveal: true, rise: true },
           { pts: dp.face, hue: fh, sat: 75, size: 3.1, T: 0.55, hold: 2.3, fade: 1.1, flick: false, delay: 0.55, rise: true },
-          { pts: orbit, hue: 48,  sat: 80, size: 1.7, T: 0.9,  hold: 1.6, fade: 0.9, flick: true,  spin: true, orbitR: 1.34 }
+          { pts: orbit, hue: 46, sat: 55, size: 1.25, T: 0.8, hold: 1.6, fade: 0.85, delay: 0.3, flick: true },
+          { pts: jewels, hue: 48, sat: 40, size: 1.8, T: 0.8, hold: 1.6, fade: 0.85, delay: 0.3, star: true }
         ];
         R = 145;
       } else {
@@ -466,12 +485,14 @@ function explode(x, y, type, hue) {
       gc = groups[gi];
       for (gj = 0; gj < gc.pts.length; gj++) {
         cc = gc.pts[gj];
+        var revealDelay = gc.reveal ? (Math.atan2(cc[1], cc[0]) + Math.PI) / (2 * Math.PI) * 0.25 : 0;
+        var pointDelay = (gc.delay || 0) + revealDelay;
         var hRand = gc.hold + (gc.hold > 1 ? Math.random() * 0.3 : 0);
         addPart({ mode: 'shape', x: x, y: y, sx: x + rand(-8, 8), sy: y + rand(-8, 8), px: x, py: y,
           tx: x + cc[0] * R, ty: y - cc[1] * R,
-          T: gc.T, hold: hRand, fade: gc.fade || fade, life: (gc.delay || 0) + gc.T + hRand + (gc.fade || fade), age: -(gc.delay || 0),
+          T: gc.T, hold: hRand, fade: gc.fade || fade, life: gc.T + hRand + (gc.fade || fade), age: -pointDelay,
           hue: (gc.hue + rand(-6, 6) + 360) % 360, sat: gc.sat, size: gc.size * (cc[2] || 1), trail: false, flick: gc.flick, crackle: false,
-          rise: !!gc.rise, spin: !!gc.spin, oa: cc[3] || 0, cx0: x, cy0: y, orbitR: (gc.orbitR || 1) * R,
+          star: !!gc.star, rise: !!gc.rise, spin: !!gc.spin, oa: cc[3] || 0, cx0: x, cy0: y, orbitR: (gc.orbitR || 1) * R,
           baseTx: x + cc[0] * R, baseTy: y - cc[1] * R, ph2: Math.random() * 6.2832 });
       }
     }
@@ -625,6 +646,17 @@ function popCount(text) {
   void countEl.offsetWidth;
   countEl.classList.add('pop');
 }
+function beginOpeningFinale() {
+  if (state !== 'show') return;
+  launchRandom(W * 0.22, H * 0.26);
+  setTimeout(function () { if (state === 'show') launchRandom(W * 0.78, H * 0.24); }, 500);
+  setTimeout(function () {
+    if (state !== 'show') return;
+    showBeat = 0;
+    scheduleVolley();
+  }, 1400);
+}
+
 function startCountdown() {
   state = 'countdown';
   setHint('');
@@ -639,19 +671,8 @@ function startCountdown() {
     sndGo();
     topEl.classList.add('show');
     setHint(CONFIG.hintDone);
-    // 开场：正中央升起专属小狗烟花（升空 ~0.9s → 成型 0.55s → 定格 2.3s → 飘散 1.1s，共约 4.9s）
+    // 一枚金色彗星升空，实际爆开后再安排下一幕。
     setTimeout(function () { if (state === 'show') launchRocket(W * 0.50, H * 0.30, 'dog1big', 45); }, 250);
-    /* 群发必须等开场小狗完全飘散后再启动（5.3s），并以轻柔单发起步，不抢戏 */
-    setTimeout(function () {
-      if (state !== 'show') return;
-      launchRandom(W * 0.22, H * 0.26);
-      setTimeout(function () { if (state === 'show') launchRandom(W * 0.78, H * 0.24); }, 500);
-      setTimeout(function () {
-        if (state !== 'show') return;
-        showBeat = 0;          /* 从「铺垫」拍开始，而不是直接进入齐射 */
-        scheduleVolley();
-      }, 1400);
-    }, 5300);
   }, 2700);
 }
 
@@ -941,6 +962,16 @@ function drawFireworks(dt) {
     if (p.mode === 'shape') {
       var img = (p.sat < 30) ? whiteSpot() : spot(p.hue);
       drawSpot(img, p.x, p.y, p.size * 2.0, a);
+      if (p.star) {
+        var ray = (3.8 + Math.sin(time * 2.4 + p.ph2) * 1.5) * SCALE;
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(255,238,194,' + (a * 0.65).toFixed(3) + ')';
+        ctx.lineWidth = 0.7 * SCALE;
+        ctx.beginPath();
+        ctx.moveTo(p.x - ray, p.y); ctx.lineTo(p.x + ray, p.y);
+        ctx.moveTo(p.x, p.y - ray * 1.4); ctx.lineTo(p.x, p.y + ray * 1.4);
+        ctx.stroke();
+      }
     } else {
       var img2 = spot(p.hue);
       var satK = (p.sat | 0) / 100;
