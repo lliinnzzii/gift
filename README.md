@@ -3,6 +3,8 @@
 > 入口：`https://lliinnzzii.github.io/gift/` —— 首页可选「元旦烟花秀」或「折一架小风车」，
 > 顶部切换栏可随时在两者之间切换、或返回首页。
 >
+> 为了避免微信缓存导致的相同网页无法查看最新内容，可以在后面追加“?v=...”参数，可以指定为日期便于保证不重复，例如
+> https://lliinnzzii.github.io/gift/?v=20261230
 > - `index.html` —— 切换首页（入口）
 > - `yuandan.html` —— 元旦烟花秀，也可直达 `https://lliinnzzii.github.io/gift/#fireworks`
 > - `fengche.html` —— 折纸风车，也可直达 `https://lliinnzzii.github.io/gift/#pinwheel`
